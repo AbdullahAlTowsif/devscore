@@ -11,6 +11,7 @@
 1. [Project Overview](#1-project-overview)
 2. [Tech Stack](#2-tech-stack)
 3. [System Architecture](#3-system-architecture)
+   - [3.1 Project Folder Structure](#31-project-folder-structure)
 4. [User Roles & Permissions](#4-user-roles--permissions)
 5. [Core Workflows](#5-core-workflows)
 6. [Features](#6-features)
@@ -133,6 +134,208 @@ Video or webcam proctoring, live pair-programming interviews, multiple team memb
 ### Suggested Django Apps
 
 `accounts` · `companies` · `problems` · `assessments` · `attempts` · `evaluations` · `payments` · `notifications` · `analytics` · `audit` · `core`
+
+---
+
+### 3.1 Project Folder Structure
+
+```text
+DevScore/
+├── venv/                                      # Python virtual environment (never shared)
+├── .opencode/
+│   ├── commands/                              # create-spec.md, implementation_explanation.md
+│   ├── specs/                                 # one specification per roadmap step
+│   └── implementation-notes/                  # one explanation per completed step
+├── devscore_backend/                          # Django REST API
+├── devscore_frontend/                         # Next.js app
+└── developer-assessment-platform-requirement.md
+```
+
+> **This is the starting structure. More files and folders may be added as the project needs them.** Create each one when the feature that uses it is built, in the matching place.
+
+#### Backend: `devscore_backend/`
+
+```text
+devscore_backend/
+├── manage.py
+├── requirements.txt
+├── pyproject.toml                             # Ruff, mypy, pytest configuration
+├── build.sh                                   # Render build: install, collectstatic, migrate
+├── .env.example
+├── .gitignore
+├── README.md
+├── devscore_backend/                          # project configuration
+│   ├── __init__.py                            # loads the Celery app
+│   ├── settings/
+│   │   ├── __init__.py
+│   │   ├── base.py
+│   │   ├── development.py
+│   │   └── production.py
+│   ├── urls.py                                # root URLs
+│   ├── api_urls.py                            # everything under /api/v1/
+│   ├── celery.py
+│   ├── asgi.py
+│   └── wsgi.py
+├── apps/
+│   ├── __init__.py
+│   ├── core/                                  # shared code, contact, uploads, health
+│   │   ├── models.py                          # base models (UUID, timestamps, soft delete)
+│   │   ├── renderers.py                       # { success, message, data }
+│   │   ├── exceptions.py                      # { success, message, errors }
+│   │   ├── pagination.py
+│   │   ├── permissions.py                     # role and ownership checks
+│   │   ├── throttling.py
+│   │   ├── integrations/                      # judge0, stripe, cloudinary, email wrappers
+│   │   └── management/commands/seed_demo.py
+│   ├── accounts/                              # users, auth, candidate profile
+│   ├── companies/                             # company profile, credit balance
+│   ├── problems/                              # problem bank, options, test cases, tags
+│   ├── assessments/                           # assessments and invitations
+│   ├── attempts/                              # attempts, answers, code submissions, proctoring
+│   ├── evaluations/                           # review queue, scoring, results
+│   ├── payments/                              # credit packs, Stripe, webhook, ledger
+│   ├── notifications/
+│   ├── analytics/
+│   └── audit/
+└── templates/
+    └── emails/
+```
+
+**Inside each app** (only the files it needs):
+
+```text
+assessments/
+├── migrations/
+├── tests/
+├── __init__.py
+├── admin.py
+├── apps.py                                    # name = "apps.assessments"
+├── models.py
+├── serializers.py                             # input validation and output shape
+├── views.py                                   # thin: permission, serializer, service
+├── urls.py
+├── services.py                                # business logic and transactions
+├── selectors.py                               # read queries
+├── permissions.py
+├── filters.py
+└── tasks.py                                   # Celery tasks
+```
+
+**Backend conventions**
+- Request flow: `urls → views → serializers → services / selectors → models`.
+- API paths have no trailing slash, matching section 10.
+- Splitting `settings.py` into `settings/` means updating `DJANGO_SETTINGS_MODULE` in `manage.py`, `wsgi.py`, `asgi.py` and `celery.py`, and adding one more `.parent` to `BASE_DIR`.
+- Create the custom `User` model in `accounts` **before running the first migration**.
+
+#### Frontend: `devscore_frontend/`
+
+```text
+devscore_frontend/                             # Next.js 16, App Router
+├── public/
+├── src/
+│   ├── app/
+│   │   ├── layout.tsx                         # root layout: fonts, providers, <Toaster />
+│   │   ├── globals.css                        # Tailwind v4 + shadcn/ui CSS variables
+│   │   ├── favicon.ico
+│   │   ├── error.tsx
+│   │   ├── global-error.tsx
+│   │   ├── not-found.tsx
+│   │   ├── (public)/                          # public navbar + footer
+│   │   │   ├── layout.tsx
+│   │   │   ├── page.tsx                       # landing
+│   │   │   ├── about/page.tsx
+│   │   │   ├── services/page.tsx
+│   │   │   ├── pricing/page.tsx
+│   │   │   └── contact/page.tsx
+│   │   ├── (auth)/                            # no login required
+│   │   │   ├── login/page.tsx
+│   │   │   ├── register/page.tsx
+│   │   │   ├── verify-email/page.tsx
+│   │   │   ├── forgot-password/page.tsx
+│   │   │   └── reset-password/page.tsx
+│   │   ├── (protected)/                       # login required (guarded by proxy.ts)
+│   │   │   ├── layout.tsx                     # shared shell: navbar/sidebar + auth check
+│   │   │   ├── dashboard/                     # candidate
+│   │   │   │   ├── page.tsx
+│   │   │   │   ├── results/[attemptId]/page.tsx
+│   │   │   │   ├── history/page.tsx
+│   │   │   │   └── profile/page.tsx
+│   │   │   └── recruiter/
+│   │   │       ├── page.tsx                   # overview
+│   │   │       ├── assessments/
+│   │   │       │   ├── page.tsx
+│   │   │       │   ├── new/page.tsx           # wizard
+│   │   │       │   └── [id]/page.tsx
+│   │   │       ├── problems/
+│   │   │       │   ├── page.tsx
+│   │   │       │   └── new/page.tsx           # create or edit
+│   │   │       ├── evaluations/
+│   │   │       │   ├── page.tsx
+│   │   │       │   └── [attemptId]/page.tsx
+│   │   │       ├── billing/page.tsx
+│   │   │       └── profile/page.tsx
+│   │   ├── admin/                             # literal folder, admin only
+│   │   │   ├── layout.tsx
+│   │   │   ├── page.tsx                       # analytics
+│   │   │   ├── manage/page.tsx
+│   │   │   ├── assessments/page.tsx
+│   │   │   ├── reports/page.tsx
+│   │   │   └── settings/page.tsx
+│   │   ├── invite/[token]/page.tsx            # public invitation preview
+│   │   ├── attempt/[attemptId]/               # login required, distraction-free
+│   │   │   ├── layout.tsx
+│   │   │   └── page.tsx
+│   │   ├── payment/
+│   │   │   ├── success/page.tsx
+│   │   │   └── cancel/page.tsx
+│   │   └── api/                               # BFF route handlers
+│   │       ├── auth/                          # login, demo-login, google, logout
+│   │       └── [...path]/route.ts             # forwards to Django with the Bearer token
+│   ├── components/
+│   │   ├── ui/                                # shadcn/ui generated components
+│   │   ├── shared/                            # Navbar, DataTable, StatCard, StatusBadge, EmptyState...
+│   │   ├── providers/                         # theme, query and store providers
+│   │   └── modules/
+│   │       ├── auth/
+│   │       ├── marketing/
+│   │       ├── dashboard/
+│   │       ├── problems/
+│   │       ├── assessments/
+│   │       ├── invitations/
+│   │       ├── attempts/                      # CodeEditor, CountdownTimer, QuestionPanel
+│   │       ├── evaluations/
+│   │       ├── billing/
+│   │       ├── profile/                       # FileUpload, TagInput
+│   │       ├── notifications/
+│   │       └── admin/
+│   ├── lib/
+│   │   ├── serverFetch.ts                     # THE server-side fetch wrapper (cookie-based auth)
+│   │   ├── apiClient.ts                       # browser calls to /api/*
+│   │   ├── auth.ts                            # cookie and JWT helpers
+│   │   ├── validations/                       # Zod schemas
+│   │   └── utils.ts                           # cn() and helpers
+│   ├── store/                                 # Redux Toolkit: store, typed hooks, slices/
+│   ├── hooks/                                 # useAuth, useDebounce, useCountdown...
+│   ├── types/                                 # shared TS types
+│   ├── config/                                # app constants
+│   └── proxy.ts                               # role-based route protection and token refresh
+├── .env.local.example
+├── .gitignore
+├── AGENTS.md
+├── components.json                            # shadcn/ui config
+├── eslint.config.mjs
+├── next.config.ts
+├── package.json
+├── package-lock.json
+├── postcss.config.mjs
+└── tsconfig.json                              # "@/*": ["./src/*"]
+```
+
+**Frontend conventions**
+- Pages stay thin and compose components from `components/modules/<feature>/`.
+- Every data-fetching page folder also has a `loading.tsx` (not repeated in the tree).
+- Server Components use `serverFetch.ts`; the browser calls `/api/*` route handlers. Django is never called directly from browser code (Cloudinary uploads and Stripe redirects excepted).
+- Server Components cannot set cookies, so token refresh happens in `proxy.ts` and route handlers only.
 
 ---
 
@@ -525,7 +728,7 @@ At least **20 meaningful endpoints**; the list below is the full planned set. Al
 ### 🏗️ Next.js Architecture
 - App Router with **Server Components by default**; add `"use client"` only for state, effects or event handlers.
 - Proper use of `layout.tsx`, `page.tsx`, `loading.tsx`, `error.tsx` and `not-found.tsx`.
-- Route groups: `(public)`, `(auth)`, `(candidate)`, `(recruiter)`, `(admin)`.
+- Route groups `(public)`, `(auth)` and `(protected)`, plus a literal `admin/` folder (see [3.1](#31-project-folder-structure)).
 
 ### 🔄 Data & State
 - TanStack Query for client-side server data: query keys, caching, invalidation and optimistic updates (e.g. marking notifications read).
