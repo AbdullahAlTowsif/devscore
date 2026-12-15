@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components is disabled intentionally: Redux Toolkit/Redux reads
+  // Math.random() at module initialization, which Cache Components rejects
+  // during prerendering. Revisit if Redux is removed from client rendering.
   turbopack: {
     rules: {
       "*.css": {

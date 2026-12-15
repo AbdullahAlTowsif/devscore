@@ -10,8 +10,9 @@
 
 ## Current baseline
 
-- Backend: bare Django 5.2 skeleton at `devscore_backend/` (SQLite, no DRF, no apps, no `requirements.txt`, no custom `User`).
-- Frontend: stock Next.js 16.5.1 / React 19.3.1 / Tailwind v4 scaffold at `devscore_frontend/` (no UI libraries, providers, BFF routes, or `proxy.ts` yet).
+- Step 1 (project setup & foundations) is implemented: backend has split settings, a custom `accounts.User`, DRF response/error envelope, pagination/permissions/throttling bases, health endpoint, Celery wiring and Swagger; frontend has providers, BFF, API wrappers, proxy skeleton and shared UI components.
+- Next: Step 2 (authentication & demo login). Feature apps from later steps (problems, assessments, attempts, payments) do not exist yet.
+- `venv/` is at the repo root; frontend dependencies use npm and `package-lock.json`.
 - The existing 16-step roadmap in `.opencode/commands/create-spec.md` matches the requirement doc well, so the plan below follows it to stay compatible with `/create-spec` and `/implementation_explanation`. Every step is a vertical slice: backend + frontend.
 
 ## How each step will be executed
@@ -27,6 +28,8 @@ You can tell me **"implement step N"** and I'll do that slice end to end.
 ---
 
 ## Step 1 — Project setup & foundations (`01-project-setup`)
+
+> **Status: implemented.** Backend foundation, frontend providers/BFF, and shared UI are in place; verified with Django tests/checks and Next lint/typecheck/build.
 
 **Backend**
 - Add `requirements.txt` / `pyproject.toml` (DRF, psycopg, simplejwt, django-environ, CORS, CSP, django-filter, drf-spectacular, Redis, Celery, pytest, Ruff, mypy).
