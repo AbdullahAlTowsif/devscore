@@ -1,29 +1,28 @@
 import { cookies } from "next/headers";
 
-export const ACCESS_TOKEN_COOKIE = "devscore_access_token";
-export const REFRESH_TOKEN_COOKIE = "devscore_refresh_token";
+import {
+  ACCESS_TOKEN_COOKIE,
+  ACCESS_TOKEN_MAX_AGE,
+  authCookieOptions,
+  REFRESH_TOKEN_COOKIE,
+  REFRESH_TOKEN_MAX_AGE,
+} from "@/lib/auth-cookies";
 
-const ACCESS_TOKEN_MAX_AGE = 15 * 60;
-const REFRESH_TOKEN_MAX_AGE = 7 * 24 * 60 * 60;
+export { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE };
 
 interface AuthTokens {
   access: string;
   refresh?: string;
 }
 
-function cookieOptions(maxAge: number) {
-  return {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax" as const,
-    path: "/",
-    maxAge,
-  };
-}
-
 export async function getAccessToken(): Promise<string | undefined> {
   const store = await cookies();
   return store.get(ACCESS_TOKEN_COOKIE)?.value;
+}
+
+export async function getRefreshToken(): Promise<string | undefined> {
+  const store = await cookies();
+  return store.get(REFRESH_TOKEN_COOKIE)?.value;
 }
 
 /**
@@ -32,9 +31,13 @@ export async function getAccessToken(): Promise<string | undefined> {
  */
 export async function setAuthCookies({ access, refresh }: AuthTokens): Promise<void> {
   const store = await cookies();
-  store.set(ACCESS_TOKEN_COOKIE, access, cookieOptions(ACCESS_TOKEN_MAX_AGE));
+  store.set(ACCESS_TOKEN_COOKIE, access, authCookieOptions(ACCESS_TOKEN_MAX_AGE));
   if (refresh) {
-    store.set(REFRESH_TOKEN_COOKIE, refresh, cookieOptions(REFRESH_TOKEN_MAX_AGE));
+    store.set(
+      REFRESH_TOKEN_COOKIE,
+      refresh,
+      authCookieOptions(REFRESH_TOKEN_MAX_AGE)
+    );
   }
 }
 

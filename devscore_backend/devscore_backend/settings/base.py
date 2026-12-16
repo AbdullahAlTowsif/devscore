@@ -103,6 +103,13 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
+
 # Internationalization
 
 LANGUAGE_CODE = "en-us"
@@ -198,12 +205,24 @@ REST_FRAMEWORK = {
         "anon": "60/min",
         "user": "300/min",
         "login": "5/min",
+        "register": "10/min",
+        "refresh": "20/min",
+        "demo_login": "10/min",
         "contact": "3/hour",
         "code_run": "10/min",
         "code_submit": "6/min",
         "invitations": "100/day",
     },
 }
+
+
+def _format_jwt_key(value: str) -> str:
+    """Convert escaped newlines from a single-line env var into a real PEM."""
+    return value.replace("\\n", "\n").strip()
+
+
+JWT_PRIVATE_KEY = _format_jwt_key(env("JWT_PRIVATE_KEY", default=""))
+JWT_PUBLIC_KEY = _format_jwt_key(env("JWT_PUBLIC_KEY", default=""))
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
@@ -213,6 +232,24 @@ SIMPLE_JWT = {
     "UPDATE_LAST_LOGIN": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
+if JWT_PRIVATE_KEY and JWT_PUBLIC_KEY:
+    SIMPLE_JWT.update(
+        {
+            "ALGORITHM": "RS256",
+            "SIGNING_KEY": JWT_PRIVATE_KEY,
+            "VERIFYING_KEY": JWT_PUBLIC_KEY,
+        }
+    )
+
+# Demo accounts (seeded by `manage.py seed_demo_users`)
+DEMO_ADMIN_EMAIL = env("DEMO_ADMIN_EMAIL", default="admin@demo.devscore.test")
+DEMO_RECRUITER_EMAIL = env(
+    "DEMO_RECRUITER_EMAIL", default="recruiter@demo.devscore.test"
+)
+DEMO_CANDIDATE_EMAIL = env(
+    "DEMO_CANDIDATE_EMAIL", default="candidate@demo.devscore.test"
+)
+DEMO_PASSWORD = env("DEMO_PASSWORD", default="DemoPassword123!")
 
 # drf-spectacular
 

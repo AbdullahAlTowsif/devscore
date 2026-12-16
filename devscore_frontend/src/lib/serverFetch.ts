@@ -1,19 +1,10 @@
 import { ACCESS_TOKEN_COOKIE } from "@/lib/auth";
-import type { ApiEnvelope, ApiFieldError } from "@/types/api";
+import { ApiError } from "@/lib/errors";
+import type { ApiEnvelope } from "@/types/api";
+
+export { ApiError };
 
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
-
-export class ApiError extends Error {
-  readonly status: number;
-  readonly errors: ApiFieldError[];
-
-  constructor(message: string, status: number, errors: ApiFieldError[] = []) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.errors = errors;
-  }
-}
 
 async function readEnvelope<T>(response: Response): Promise<ApiEnvelope<T> | null> {
   const contentType = response.headers.get("content-type") ?? "";

@@ -1,7 +1,14 @@
 """Production settings for DevScore."""
 
+from django.core.exceptions import ImproperlyConfigured
+
 from .base import *  # noqa: F403
 from .base import env
+
+if not (JWT_PRIVATE_KEY and JWT_PUBLIC_KEY):  # noqa: F405
+    raise ImproperlyConfigured(
+        "JWT_PRIVATE_KEY and JWT_PUBLIC_KEY are required in production (RS256)."
+    )
 
 DEBUG = False
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS")

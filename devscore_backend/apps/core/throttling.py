@@ -1,10 +1,68 @@
-"""Scoped throttles reused by later feature apps."""
+"""Scoped throttles reused by feature apps."""
 
-from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
+from django.conf import settings
+from rest_framework.request import Request
+from rest_framework.throttling import AnonRateThrottle, SimpleRateThrottle, UserRateThrottle
 
 
-class LoginRateThrottle(AnonRateThrottle):
+def get_client_ip(request: Request) -> str:
+    """Resolve the caller IP, trusting forwarded headers only for the BFF.
+
+    The Next.js BFF forwards the real client IP in ``X-Forwarded-For`` and
+    authenticates itself with ``X-BFF-Secret``. Direct clients cannot spoof
+    their IP unless they know the shared secret.
+    """
+    forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
+    secret = request.META.get("HTTP_X_BFF_SECRET", "")
+    if (
+        forwarded_for
+        and settings.BFF_SHARED_SECRET
+        and secret
+        and secret == settings.BFF_SHARED_SECRET
+    ):
+        return forwarded_for.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR", "unknown")
+
+
+class LoginRateThrottle(SimpleRateThrottle):
+    """Rate limit login attempts per email and IP (5/min by default)."""
+
     scope = "login"
+
+    def get_cache_key(self, request: Request, view) -> str | None:
+        email = ""
+        try:
+            data = request.data
+            if hasattr(data, "get"):
+                email = str(data.get("email", "")).strip().lower()
+        except Exception:
+            email = ""
+        ident = f"{email or 'anonymous'}:{get_client_ip(request)}"
+        return self.cache_format % {"scope": self.scope, "ident": ident}
+
+
+class RegisterRateThrottle(AnonRateThrottle):
+    scope = "register"
+
+
+class RefreshRateThrottle(SimpleRateThrottle):
+    scope = "refresh"
+
+    def get_cache_key(self, request: Request, view) -> str | None:
+        return self.cache_format % {
+            "scope": self.scope,
+            "ident": get_client_ip(request),
+        }
+
+
+class DemoLoginRateThrottle(SimpleRateThrottle):
+    scope = "demo_login"
+
+    def get_cache_key(self, request: Request, view) -> str | None:
+        return self.cache_format % {
+            "scope": self.scope,
+            "ident": get_client_ip(request),
+        }
 
 
 class ContactRateThrottle(AnonRateThrottle):

@@ -1,4 +1,4 @@
-import { ApiError } from "@/lib/serverFetch";
+import { ApiError } from "@/lib/errors";
 import type { ApiEnvelope, ApiFieldError } from "@/types/api";
 
 /**
