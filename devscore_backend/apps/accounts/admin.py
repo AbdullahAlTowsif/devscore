@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
-from .models import User
+from .models import AccountActionToken, User
 
 
 @admin.register(User)
@@ -37,3 +37,11 @@ class UserAdmin(DjangoUserAdmin):
             },
         ),
     )
+
+
+@admin.register(AccountActionToken)
+class AccountActionTokenAdmin(admin.ModelAdmin):
+    list_display = ("user", "purpose", "expires_at", "used_at", "created_at")
+    list_filter = ("purpose",)
+    search_fields = ("user__email", "token_hash")
+    readonly_fields = ("id", "token_hash", "created_at")

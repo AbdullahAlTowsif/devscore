@@ -2,6 +2,7 @@
 
 import {
   Building2,
+  KeyRound,
   LayoutDashboard,
   Menu,
   ShieldCheck,
@@ -48,7 +49,10 @@ export function AppShell({
   const currentUser = user ?? initialUser;
   const dispatch = useAppDispatch();
   const sidebarOpen = useAppSelector((state) => state.ui.sidebarOpen);
-  const navItems = NAV_ITEMS[currentUser.role];
+  const navItems = [
+    ...NAV_ITEMS[currentUser.role],
+    { href: "/account/security", label: "Security", icon: KeyRound },
+  ];
   const home = ROLE_HOME[currentUser.role];
 
   return (

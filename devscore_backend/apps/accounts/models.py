@@ -7,10 +7,16 @@ The custom user must exist before the first migration: it replaces
 import uuid
 from typing import ClassVar
 
+from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 from django.utils import timezone
+
+
+def normalize_email_address(value: str | None) -> str:
+    """Canonicalise email addresses: trim whitespace and lowercase."""
+    return (value or "").strip().lower()
 
 
 class UserManager(BaseUserManager["User"]):
@@ -19,11 +25,14 @@ class UserManager(BaseUserManager["User"]):
     def _create_user(self, email: str, password: str | None, **extra_fields):
         if not email:
             raise ValueError("An email address is required.")
-        email = self.normalize_email(email)
+        email = normalize_email_address(email)
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
         return user
+
+    def get_by_natural_key(self, username: str):  # type: ignore[override]
+        return self.get(**{f"{self.model.USERNAME_FIELD}__iexact": username.strip()})
 
     def create_user(self, email: str, password: str | None = None, **extra_fields):
         extra_fields.setdefault("role", User.Role.CANDIDATE)
@@ -93,3 +102,34 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def is_admin(self) -> bool:
         return self.role == self.Role.ADMIN or self.is_superuser
+
+
+class AccountActionToken(models.Model):
+    """Single-use, hashed token for email verification or password reset."""
+
+    class Purpose(models.TextChoices):
+        EMAIL_VERIFICATION = "email_verification", "Email verification"
+        PASSWORD_RESET = "password_reset", "Password reset"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="action_tokens",
+    )
+    purpose = models.CharField(max_length=32, choices=Purpose.choices, db_index=True)
+    token_hash = models.CharField(max_length=64, unique=True, db_index=True)
+    expires_at = models.DateTimeField(db_index=True)
+    used_at = models.DateTimeField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "purpose", "used_at"]),
+        ]
+        verbose_name = "Account action token"
+        verbose_name_plural = "Account action tokens"
+
+    def __str__(self) -> str:
+        return f"{self.user.email} - {self.purpose}"

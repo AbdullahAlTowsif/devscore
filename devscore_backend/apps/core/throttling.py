@@ -65,6 +65,63 @@ class DemoLoginRateThrottle(SimpleRateThrottle):
         }
 
 
+class EmailRateThrottle(SimpleRateThrottle):
+    """Throttle keyed by submitted email plus client IP."""
+
+    def get_cache_key(self, request: Request, view) -> str | None:
+        email = ""
+        try:
+            data = request.data
+            if hasattr(data, "get"):
+                email = str(data.get("email", "")).strip().lower()
+        except Exception:
+            email = ""
+        ident = f"{email or 'anonymous'}:{get_client_ip(request)}"
+        return self.cache_format % {"scope": self.scope, "ident": ident}
+
+
+class ForgotPasswordRateThrottle(EmailRateThrottle):
+    scope = "forgot_password"
+
+
+class ResendVerificationRateThrottle(EmailRateThrottle):
+    scope = "resend_verification"
+
+
+class IPOnlyRateThrottle(SimpleRateThrottle):
+    """Throttle keyed only by the resolved client IP."""
+
+    def get_cache_key(self, request: Request, view) -> str | None:
+        return self.cache_format % {
+            "scope": self.scope,
+            "ident": get_client_ip(request),
+        }
+
+
+class PasswordResetRateThrottle(IPOnlyRateThrottle):
+    scope = "password_reset"
+
+
+class VerifyEmailRateThrottle(IPOnlyRateThrottle):
+    scope = "verify_email"
+
+
+class GoogleLoginRateThrottle(IPOnlyRateThrottle):
+    scope = "google_login"
+
+
+class ChangePasswordRateThrottle(SimpleRateThrottle):
+    scope = "change_password"
+
+    def get_cache_key(self, request: Request, view) -> str | None:
+        user = getattr(request, "user", None)
+        if user is not None and user.is_authenticated:
+            ident = f"user:{user.pk}"
+        else:
+            ident = f"ip:{get_client_ip(request)}"
+        return self.cache_format % {"scope": self.scope, "ident": ident}
+
+
 class ContactRateThrottle(AnonRateThrottle):
     scope = "contact"
 

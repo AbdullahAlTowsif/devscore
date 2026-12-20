@@ -16,7 +16,12 @@ export async function POST(request: NextRequest) {
     return errorEnvelope("Invalid JSON body.", 400);
   }
 
-  const result = await callDjangoAuth<AuthResponse>("/auth/login", payload);
+  const result = await callDjangoAuth<AuthResponse>(
+    "/auth/login",
+    payload,
+    undefined,
+    request
+  );
   if (!result.ok || !result.envelope || !result.envelope.success) {
     if (result.envelope && !result.envelope.success) {
       return NextResponse.json(result.envelope, { status: result.status });

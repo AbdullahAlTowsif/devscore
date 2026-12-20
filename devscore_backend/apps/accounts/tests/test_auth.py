@@ -55,7 +55,9 @@ def _register_payload(**overrides):
 
 
 class TestRegister:
-    def test_register_candidate_returns_tokens_and_user(self, api_client):
+    def test_register_candidate_creates_unverified_account_without_tokens(
+        self, api_client
+    ):
         response = api_client.post(
             "/api/v1/auth/register", _register_payload(), format="json"
         )
@@ -66,11 +68,13 @@ class TestRegister:
         assert data["user"]["email"] == "new@example.com"
         assert data["user"]["role"] == "candidate"
         assert data["user"]["is_demo"] is False
-        assert data["access"]
-        assert data["refresh"]
-        assert User.objects.get(email="new@example.com").check_password(
-            "StrongPass123!"
-        )
+        assert data["user"]["is_verified"] is False
+        assert data["verification_required"] is True
+        assert "access" not in data
+        assert "refresh" not in data
+        user = User.objects.get(email="new@example.com")
+        assert user.is_verified is False
+        assert user.check_password("StrongPass123!")
 
     def test_register_recruiter(self, api_client):
         response = api_client.post(

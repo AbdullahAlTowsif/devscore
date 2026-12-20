@@ -18,6 +18,9 @@ const ROLE_RULES: Array<{ prefix: string; role: UserRole }> = [
   { prefix: "/attempt", role: "candidate" },
 ];
 
+const ANY_AUTH_PREFIXES = ["/account"];
+const TOKEN_PAGES = ["/verify-email", "/reset-password"];
+
 function requiredRoleFor(pathname: string): UserRole | null {
   for (const rule of ROLE_RULES) {
     if (pathname === rule.prefix || pathname.startsWith(`${rule.prefix}/`)) {
@@ -25,6 +28,12 @@ function requiredRoleFor(pathname: string): UserRole | null {
     }
   }
   return null;
+}
+
+function requiresAnyAuthenticatedRole(pathname: string): boolean {
+  return ANY_AUTH_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
 }
 
 function requestHeadersWithTokens(
@@ -75,11 +84,18 @@ function redirectTo(request: NextRequest, pathname: string): NextResponse {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const requiredRole = requiredRoleFor(pathname);
-  const isProtected = requiredRole !== null;
+  const isProtected =
+    requiredRole !== null || requiresAnyAuthenticatedRole(pathname);
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const isTokenPage = TOKEN_PAGES.includes(pathname);
 
   if (!isProtected && !isAuthPage) {
-    return NextResponse.next();
+    const response = NextResponse.next();
+    if (isTokenPage) {
+      response.headers.set("Referrer-Policy", "no-referrer");
+      response.headers.set("Cache-Control", "no-store");
+    }
+    return response;
   }
 
   let payload = null;
@@ -167,7 +183,10 @@ export const config = {
     "/recruiter/:path*",
     "/admin/:path*",
     "/attempt/:path*",
+    "/account/:path*",
     "/login",
     "/register",
+    "/verify-email",
+    "/reset-password",
   ],
 };

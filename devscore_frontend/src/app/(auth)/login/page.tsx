@@ -31,7 +31,11 @@ export default async function LoginPage({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <LoginForm nextPath={nextPath} />
+        <LoginForm
+          nextPath={nextPath}
+          verified={params.verified === "1"}
+          resetComplete={params.reset === "1"}
+        />
       </CardContent>
     </Card>
   );

@@ -9,6 +9,7 @@ export interface User {
   role: UserRole;
   is_verified: boolean;
   is_demo: boolean;
+  has_password: boolean;
   date_joined: string;
 }
 
@@ -16,6 +17,11 @@ export interface AuthResponse {
   user: User;
   access: string;
   refresh: string;
+}
+
+export interface RegisterResponse {
+  user: User;
+  verification_required: boolean;
 }
 
 export interface SessionResponse {

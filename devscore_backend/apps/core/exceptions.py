@@ -75,8 +75,8 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
 
     data = response.data
     message = (
-        STATUS_MESSAGES.get(response.status_code)
-        or _message_from_data(data)
+        _message_from_data(data)
+        or STATUS_MESSAGES.get(response.status_code)
         or "Request failed"
     )
     if isinstance(exc, Throttled) and exc.wait:

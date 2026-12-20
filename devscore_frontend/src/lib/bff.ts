@@ -47,18 +47,29 @@ export function forwardForwardedFor(
   request: NextRequest,
   headers: Headers
 ): void {
-  const forwardedFor = request.headers.get("x-forwarded-for");
+  const forwardedFor =
+    request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip");
   if (forwardedFor) {
     headers.set("X-Forwarded-For", forwardedFor);
   }
 }
 
+export interface AuthCallResult<T> {
+  ok: boolean;
+  status: number;
+  envelope: ApiEnvelope<T> | null;
+}
+
 export async function callDjangoAuth<T>(
   path: string,
   body: unknown,
-  token?: string
-): Promise<{ ok: boolean; status: number; envelope: ApiEnvelope<T> | null }> {
+  token?: string,
+  request?: NextRequest
+): Promise<AuthCallResult<T>> {
   const headers = bffHeaders("application/json");
+  if (request) {
+    forwardForwardedFor(request, headers);
+  }
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
@@ -82,4 +93,20 @@ export async function callDjangoAuth<T>(
   } catch {
     return { ok: false, status: 503, envelope: null };
   }
+}
+
+/** Forward a Django auth envelope, or synthesize a gateway error if unavailable. */
+export function authEnvelopeResponse<T>(
+  result: AuthCallResult<T>,
+  fallbackMessage: string
+): NextResponse {
+  if (result.envelope) {
+    return NextResponse.json(result.envelope, { status: result.status });
+  }
+  return errorEnvelope(
+    result.status === 503
+      ? "Authentication service is unavailable."
+      : fallbackMessage,
+    result.status >= 500 ? result.status : 502
+  );
 }

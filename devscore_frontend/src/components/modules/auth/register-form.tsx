@@ -7,27 +7,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { GoogleAuthButton } from "@/components/modules/auth/google-auth-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiClient } from "@/lib/apiClient";
-import { ApiError } from "@/lib/errors";
+import { ApiError, firstValidationError, mapApiErrors } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { registerSchema } from "@/lib/validations/auth";
-import { ROLE_HOME, type User } from "@/types/auth";
-
-function firstError(errors: unknown[]): string | null {
-  const first = errors[0];
-  if (!first) {
-    return null;
-  }
-  if (typeof first === "string") {
-    return first;
-  }
-  if (typeof first === "object" && first !== null && "message" in first) {
-    return String((first as { message: unknown }).message);
-  }
-  return null;
-}
+import type { RegisterResponse } from "@/types/auth";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -48,22 +35,19 @@ export function RegisterForm() {
     onSubmit: async ({ value }) => {
       setServerErrors({});
       try {
-        const { user } = await apiClient<{ user: User }>("/auth/register", {
+        const data = await apiClient<RegisterResponse>("/auth/register", {
           method: "POST",
           body: JSON.stringify(value),
         });
-        toast.success("Account created. Welcome to DevScore!");
-        router.push(ROLE_HOME[user.role]);
-        router.refresh();
+        toast.success(
+          "Account created. Check your email to verify your address."
+        );
+        router.push(
+          `/verify-email?email=${encodeURIComponent(data.user.email)}&sent=1`
+        );
       } catch (error) {
         if (error instanceof ApiError) {
-          const mapped: Record<string, string> = {};
-          for (const fieldError of error.errors) {
-            if (!mapped[fieldError.field]) {
-              mapped[fieldError.field] = fieldError.message;
-            }
-          }
-          setServerErrors(mapped);
+          setServerErrors(mapApiErrors(error));
           toast.error(error.message);
         } else {
           toast.error("Something went wrong. Please try again.");
@@ -128,7 +112,7 @@ export function RegisterForm() {
         <form.Field name="role">
           {(field) => {
             const error =
-              serverErrors.role ?? firstError(field.state.meta.errors);
+              serverErrors.role || firstValidationError(field.state.meta.errors);
             const options = [
               {
                 value: "candidate" as const,
@@ -155,7 +139,12 @@ export function RegisterForm() {
                         key={option.value}
                         type="button"
                         aria-pressed={selected}
-                        onClick={() => field.handleChange(option.value)}
+                        onClick={() => {
+                          field.handleChange(option.value);
+                          if (serverErrors.role) {
+                            setServerErrors((prev) => ({ ...prev, role: "" }));
+                          }
+                        }}
                         className={cn(
                           "flex items-center gap-3 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           selected
@@ -189,8 +178,8 @@ export function RegisterForm() {
             <form.Field key={item.name} name={item.name}>
               {(field) => {
                 const error =
-                  serverErrors[item.name] ??
-                  firstError(field.state.meta.errors);
+                  serverErrors[item.name] ||
+                  firstValidationError(field.state.meta.errors);
                 return (
                   <div className="space-y-1.5">
                     <label
@@ -205,7 +194,15 @@ export function RegisterForm() {
                       autoComplete={item.autoComplete}
                       placeholder={item.placeholder}
                       value={field.state.value}
-                      onChange={(event) => field.handleChange(event.target.value)}
+                      onChange={(event) => {
+                        field.handleChange(event.target.value);
+                        if (serverErrors[item.name]) {
+                          setServerErrors((prev) => ({
+                            ...prev,
+                            [item.name]: "",
+                          }));
+                        }
+                      }}
                       onBlur={field.handleBlur}
                       aria-invalid={Boolean(error)}
                     />
@@ -223,7 +220,8 @@ export function RegisterForm() {
           <form.Field key={item.name} name={item.name}>
             {(field) => {
               const error =
-                serverErrors[item.name] ?? firstError(field.state.meta.errors);
+                serverErrors[item.name] ||
+                firstValidationError(field.state.meta.errors);
               return (
                 <div className="space-y-1.5">
                   <label
@@ -238,7 +236,15 @@ export function RegisterForm() {
                     autoComplete={item.autoComplete}
                     placeholder={item.placeholder}
                     value={field.state.value}
-                    onChange={(event) => field.handleChange(event.target.value)}
+                    onChange={(event) => {
+                      field.handleChange(event.target.value);
+                      if (serverErrors[item.name]) {
+                        setServerErrors((prev) => ({
+                          ...prev,
+                          [item.name]: "",
+                        }));
+                      }
+                    }}
                     onBlur={field.handleBlur}
                     aria-invalid={Boolean(error)}
                   />
@@ -252,14 +258,20 @@ export function RegisterForm() {
         ))}
 
         {serverErrors.non_field_errors ? (
-          <p className="text-sm text-destructive">{serverErrors.non_field_errors}</p>
+          <p className="text-sm text-destructive">
+            {serverErrors.non_field_errors}
+          </p>
         ) : null}
 
         <form.Subscribe
           selector={(state) => [state.canSubmit, state.isSubmitting] as const}
         >
           {([canSubmit, isSubmitting]) => (
-            <Button type="submit" className="w-full" disabled={!canSubmit || isSubmitting}>
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={!canSubmit || isSubmitting}
+            >
               {isSubmitting ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               ) : null}
@@ -268,6 +280,19 @@ export function RegisterForm() {
           )}
         </form.Subscribe>
       </form>
+
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-card px-2 text-muted-foreground">Or</span>
+        </div>
+      </div>
+
+      <form.Subscribe selector={(state) => state.values.role}>
+        {(role) => <GoogleAuthButton role={role} signup />}
+      </form.Subscribe>
 
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}

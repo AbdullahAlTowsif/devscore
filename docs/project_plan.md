@@ -10,8 +10,8 @@
 
 ## Current baseline
 
-- Step 1 (project setup & foundations) is implemented: backend has split settings, a custom `accounts.User`, DRF response/error envelope, pagination/permissions/throttling bases, health endpoint, Celery wiring and Swagger; frontend has providers, BFF, API wrappers, proxy skeleton and shared UI components.
-- Next: Step 2 (authentication & demo login). Feature apps from later steps (problems, assessments, attempts, payments) do not exist yet.
+- Steps 1–3 are implemented: backend has split settings, a custom `accounts.User`, DRF response/error envelope, pagination/permissions/throttling bases, health endpoint, Celery/Swagger, authentication with demo login, and account security (email verification, password reset/change, Google ID-token login with hashed single-use tokens and transactional email); frontend has providers, BFF, API wrappers, proxy role protection, login/register/demo flows, verification/reset/forgot-password pages, Google button and the shared account security page.
+- Next: Step 4 (profiles & uploads). Feature apps from later steps (problems, assessments, attempts, payments) do not exist yet.
 - `venv/` is at the repo root; frontend dependencies use npm and `package-lock.json`.
 - The existing 16-step roadmap in `.opencode/commands/create-spec.md` matches the requirement doc well, so the plan below follows it to stay compatible with `/create-spec` and `/implementation_explanation`. Every step is a vertical slice: backend + frontend.
 
@@ -51,6 +51,8 @@ You can tell me **"implement step N"** and I'll do that slice end to end.
 
 ## Step 2 — Authentication & demo login (`02-authentication`)
 
+> **Status: implemented.**
+
 **Backend**
 - Register (Candidate/Recruiter), login, logout, refresh-token rotation/blacklist, `/users/me`.
 - JWT RS256 signing (`JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY`), role permission classes, ownership base.
@@ -68,6 +70,8 @@ You can tell me **"implement step N"** and I'll do that slice end to end.
 ---
 
 ## Step 3 — Account security & Google login (`03-account-security`)
+
+> **Status: implemented.** Email verification/resend, forgot/reset/change password, Google ID-token login, hashed single-use action tokens, transactional email templates and the frontend account-security flows are in place. Registration no longer issues JWTs until the email is verified. Google sign-in requires `GOOGLE_CLIENT_ID` (backend) and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (frontend). Verified with Django checks/tests, Ruff, mypy, Spectacular schema validation and Next.js lint/typecheck/build.
 
 **Backend**
 - Email verification + resend, forgot/reset/change password; tokens hashed and expiring.

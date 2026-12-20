@@ -19,6 +19,15 @@ ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
 BFF_SHARED_SECRET = env("BFF_SHARED_SECRET", default="")
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
+
+# Account action token lifetimes
+EMAIL_VERIFICATION_TTL = timedelta(
+    hours=env.int("EMAIL_VERIFICATION_TTL_HOURS", default=24)
+)
+PASSWORD_RESET_TTL = timedelta(
+    minutes=env.int("PASSWORD_RESET_TTL_MINUTES", default=30)
+)
 
 # Application definition
 
@@ -175,7 +184,7 @@ RESEND_API_KEY = env("RESEND_API_KEY", default="")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "apps.accounts.authentication.VerifiedJWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -212,6 +221,12 @@ REST_FRAMEWORK = {
         "code_run": "10/min",
         "code_submit": "6/min",
         "invitations": "100/day",
+        "forgot_password": "5/min",
+        "resend_verification": "5/min",
+        "password_reset": "5/min",
+        "verify_email": "10/min",
+        "change_password": "5/min",
+        "google_login": "10/min",
     },
 }
 
