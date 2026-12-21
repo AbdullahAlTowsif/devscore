@@ -2,6 +2,7 @@
 
 import uuid
 
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -23,6 +24,61 @@ class TimeStampedModel(UUIDModel):
 
     class Meta:
         abstract = True
+
+
+class UploadIntent(TimeStampedModel):
+    """Server-issued upload intent that is verified and consumed on attach."""
+
+    class Purpose(models.TextChoices):
+        CANDIDATE_AVATAR = "candidate_avatar", "Candidate avatar"
+        CANDIDATE_RESUME = "candidate_resume", "Candidate resume"
+        COMPANY_LOGO = "company_logo", "Company logo"
+
+    class ResourceType(models.TextChoices):
+        IMAGE = "image", "Image"
+        RAW = "raw", "Raw"
+
+    class DeliveryType(models.TextChoices):
+        UPLOAD = "upload", "Upload"
+        AUTHENTICATED = "authenticated", "Authenticated"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="upload_intents",
+    )
+    purpose = models.CharField(max_length=32, choices=Purpose.choices)
+    public_id = models.CharField(max_length=255, unique=True)
+    resource_type = models.CharField(
+        max_length=20,
+        choices=ResourceType.choices,
+        default=ResourceType.IMAGE,
+    )
+    delivery_type = models.CharField(
+        max_length=20,
+        choices=DeliveryType.choices,
+        default=DeliveryType.UPLOAD,
+    )
+    allowed_formats = models.JSONField(default=list)
+    max_bytes = models.PositiveIntegerField()
+    original_filename = models.CharField(max_length=255, blank=True)
+    expires_at = models.DateTimeField(db_index=True)
+    consumed_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "purpose", "consumed_at"]),
+        ]
+        verbose_name = "Upload intent"
+        verbose_name_plural = "Upload intents"
+
+    def __str__(self) -> str:
+        return f"{self.purpose} ({self.user_id})"
+
+    @property
+    def is_consumed(self) -> bool:
+        return self.consumed_at is not None
 
 
 class SoftDeleteQuerySet(models.QuerySet):

@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  BriefcaseBusiness,
   Building2,
   KeyRound,
   LayoutDashboard,
   Menu,
   ShieldCheck,
+  UserCog,
   UserRound,
   X,
 } from "lucide-react";
@@ -27,8 +29,12 @@ const NAV_ITEMS: Record<
 > = {
   candidate: [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/dashboard/profile", label: "Profile", icon: UserCog },
   ],
-  recruiter: [{ href: "/recruiter", label: "Overview", icon: Building2 }],
+  recruiter: [
+    { href: "/recruiter", label: "Overview", icon: BriefcaseBusiness },
+    { href: "/recruiter/profile", label: "Profile", icon: Building2 },
+  ],
   admin: [{ href: "/admin", label: "Admin", icon: ShieldCheck }],
 };
 

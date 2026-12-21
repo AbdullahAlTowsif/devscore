@@ -13,6 +13,8 @@ from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 from django.utils import timezone
 
+from apps.core.models import TimeStampedModel
+
 
 def normalize_email_address(value: str | None) -> str:
     """Canonicalise email addresses: trim whitespace and lowercase."""
@@ -102,6 +104,34 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def is_admin(self) -> bool:
         return self.role == self.Role.ADMIN or self.is_superuser
+
+
+class CandidateProfile(TimeStampedModel):
+    """Candidate profile data and Cloudinary asset references."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="candidate_profile",
+    )
+    headline = models.CharField(max_length=160, blank=True)
+    bio = models.TextField(max_length=2000, blank=True)
+    skills = models.JSONField(default=list, blank=True)
+    experience = models.JSONField(default=list, blank=True)
+    links = models.JSONField(default=list, blank=True)
+    avatar_public_id = models.CharField(max_length=255, blank=True)
+    resume_public_id = models.CharField(max_length=255, blank=True)
+    resume_filename = models.CharField(max_length=255, blank=True)
+    resume_bytes = models.PositiveIntegerField(blank=True, null=True)
+    resume_uploaded_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        verbose_name = "Candidate profile"
+        verbose_name_plural = "Candidate profiles"
+
+    def __str__(self) -> str:
+        return f"Candidate profile: {self.user.email}"
 
 
 class AccountActionToken(models.Model):

@@ -4,7 +4,39 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from apps.accounts.models import User
+from apps.accounts.models import CandidateProfile, User
+from apps.companies.models import Company
+
+SAMPLE_CANDIDATE_PROFILE = {
+    "headline": "Full-stack developer",
+    "bio": (
+        "Demo candidate exploring DevScore assessments. This profile is "
+        "read-only because demo accounts are shared."
+    ),
+    "skills": ["Python", "Django", "React", "TypeScript"],
+    "experience": [
+        {
+            "company": "Demo Labs",
+            "title": "Software Developer",
+            "start_date": "2023-01",
+            "end_date": None,
+            "current": True,
+            "description": "Building web applications and APIs.",
+        }
+    ],
+    "links": [{"label": "GitHub", "url": "https://github.com/example"}],
+}
+
+SAMPLE_COMPANY_PROFILE = {
+    "name": "DevScore Demo Company",
+    "website": "https://example.com",
+    "industry": "Software",
+    "size": Company.Size.ELEVEN_TO_FIFTY,
+    "description": (
+        "Sample company for exploring DevScore assessments and candidate "
+        "evaluation."
+    ),
+}
 
 
 class Command(BaseCommand):
@@ -56,4 +88,17 @@ class Command(BaseCommand):
             user.is_demo = True
             user.set_password(password)
             user.save()
-            self.stdout.write(self.style.SUCCESS(f"Demo {role} account ready: {normalized}"))
+
+            if role == User.Role.CANDIDATE:
+                CandidateProfile.objects.get_or_create(
+                    user=user,
+                    defaults=dict(SAMPLE_CANDIDATE_PROFILE),
+                )
+            elif role == User.Role.RECRUITER:
+                Company.objects.get_or_create(
+                    owner=user,
+                    defaults={**SAMPLE_COMPANY_PROFILE, "credit_balance": 3},
+                )
+            self.stdout.write(
+                self.style.SUCCESS(f"Demo {role} account ready: {normalized}")
+            )

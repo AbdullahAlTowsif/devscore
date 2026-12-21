@@ -26,7 +26,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.core.emails import schedule_transactional_email
 
 from .google import GoogleAuthInvalid, GoogleAuthNotConfigured, verify_google_id_token
-from .models import AccountActionToken, User, normalize_email_address
+from .models import AccountActionToken, CandidateProfile, User, normalize_email_address
 from .selectors import get_demo_user, get_user_by_email
 from .serializers import AuthTokenSerializer
 from .tokens import (
@@ -122,6 +122,16 @@ def send_password_reset_email(user: User, raw_token: str) -> None:
     )
 
 
+def create_profile_for_new_user(user: User) -> None:
+    """Create the matching role profile inside the caller's transaction."""
+    if user.role == User.Role.CANDIDATE:
+        CandidateProfile.objects.create(user=user)
+    elif user.role == User.Role.RECRUITER:
+        from apps.companies.models import Company
+
+        Company.objects.create(owner=user)
+
+
 def register_user(
     *,
     email: str,
@@ -141,6 +151,7 @@ def register_user(
             is_verified=False,
             is_demo=False,
         )
+        create_profile_for_new_user(user)
         raw_token = issue_action_token(
             user,
             AccountActionToken.Purpose.EMAIL_VERIFICATION,
@@ -372,6 +383,7 @@ def _resolve_google_user(
         is_verified=True,
         is_demo=False,
     )
+    create_profile_for_new_user(user)
     return user, issue_tokens_for_user(user)
 
 

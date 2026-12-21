@@ -10,8 +10,8 @@
 
 ## Current baseline
 
-- Steps 1–3 are implemented: backend has split settings, a custom `accounts.User`, DRF response/error envelope, pagination/permissions/throttling bases, health endpoint, Celery/Swagger, authentication with demo login, and account security (email verification, password reset/change, Google ID-token login with hashed single-use tokens and transactional email); frontend has providers, BFF, API wrappers, proxy role protection, login/register/demo flows, verification/reset/forgot-password pages, Google button and the shared account security page.
-- Next: Step 4 (profiles & uploads). Feature apps from later steps (problems, assessments, attempts, payments) do not exist yet.
+- Steps 1–4 are implemented: backend has split settings, a custom `accounts.User`, DRF response/error envelope, pagination/permissions/throttling bases, health endpoint, Celery/Swagger, authentication with demo login, account security (email verification, password reset/change, Google ID-token login with hashed single-use tokens and transactional email), and profiles/uploads (`CandidateProfile`, `Company` with 3 starting credits, intent-based signed Cloudinary uploads verified server-side, private signed resumes and profile endpoints); frontend has providers, BFF with same-origin checks on unsafe methods, API wrappers, proxy role protection, auth and account-security flows, `/dashboard/profile` and `/recruiter/profile` pages with demo read-only states, shared `FileUpload`/`TagInput`/`ConfirmDialog` components and Profile navigation.
+- Next: Step 5 (problem bank). Feature apps from later steps (problems, assessments, attempts, payments) do not exist yet.
 - `venv/` is at the repo root; frontend dependencies use npm and `package-lock.json`.
 - The existing 16-step roadmap in `.opencode/commands/create-spec.md` matches the requirement doc well, so the plan below follows it to stay compatible with `/create-spec` and `/implementation_explanation`. Every step is a vertical slice: backend + frontend.
 
@@ -88,6 +88,8 @@ You can tell me **"implement step N"** and I'll do that slice end to end.
 ---
 
 ## Step 4 — Profiles & uploads (`04-profiles-uploads`)
+
+> **Status: implemented.** Candidate/company profiles, Cloudinary intent-based uploads with server-side verification, private signed resumes, account name updates and both profile pages (with demo read-only states and shared upload/tag/confirm components) are in place. Verified with Django checks/migrations/tests, Ruff, mypy, Spectacular schema validation and Next.js lint/typecheck/build. See `.opencode/implementation-notes/04-profiles-uploads.md`.
 
 **Backend**
 - `CandidateProfile`, `Company` (3 free credits, credit balance constraint, ledger-ready), profile selectors/services.

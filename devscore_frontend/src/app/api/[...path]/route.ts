@@ -5,9 +5,11 @@ import {
   REFRESH_TOKEN_COOKIE,
   setAuthCookies,
 } from "@/lib/auth";
+import { errorEnvelope, isAllowedOrigin } from "@/lib/bff";
 import { refreshTokensSingleFlight } from "@/lib/refresh";
 
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
+const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 interface RouteContext {
   params: Promise<{ path?: string[] }>;
@@ -38,11 +40,15 @@ function buildHeaders(
 }
 
 async function forward(request: NextRequest, context: RouteContext): Promise<Response> {
+  const method = request.method.toUpperCase();
+  if (UNSAFE_METHODS.has(method) && !isAllowedOrigin(request)) {
+    return errorEnvelope("Origin not allowed.", 403);
+  }
+
   const { path = [] } = await context.params;
   const target = new URL(`/api/v1/${path.join("/")}`, API_URL);
   target.search = request.nextUrl.search;
 
-  const method = request.method.toUpperCase();
   const hasBody = method !== "GET" && method !== "HEAD";
   const body = hasBody ? await request.arrayBuffer() : undefined;
 

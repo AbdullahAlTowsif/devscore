@@ -2,6 +2,7 @@
 
 from django.urls import path
 
+from .profile_views import CandidateProfileMeView
 from .views import (
     ChangePasswordView,
     DemoLoginView,
@@ -40,4 +41,5 @@ urlpatterns = [
     ),
     path("auth/google", GoogleLoginView.as_view(), name="google"),
     path("users/me", MeView.as_view(), name="me"),
+    path("candidates/me", CandidateProfileMeView.as_view(), name="candidate-me"),
 ]

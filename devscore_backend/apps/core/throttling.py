@@ -136,3 +136,7 @@ class CodeSubmitRateThrottle(UserRateThrottle):
 
 class InvitationRateThrottle(UserRateThrottle):
     scope = "invitations"
+
+
+class UploadSignatureRateThrottle(UserRateThrottle):
+    scope = "uploads"

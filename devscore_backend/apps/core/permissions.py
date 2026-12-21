@@ -25,6 +25,30 @@ class IsRecruiter(HasRole):
     required_role = "recruiter"
 
 
+class HasExactRole(BasePermission):
+    """Allow only users whose role matches, with no staff/admin bypass.
+
+    Self-service profile endpoints use this so admins cannot read or mutate a
+    candidate/company record just because they are staff.
+    """
+
+    required_role: str | None = None
+
+    def has_permission(self, request, view) -> bool:
+        user = request.user
+        if not (user and user.is_authenticated):
+            return False
+        return bool(self.required_role and user.role == self.required_role)
+
+
+class IsCandidateSelf(HasExactRole):
+    required_role = "candidate"
+
+
+class IsRecruiterSelf(HasExactRole):
+    required_role = "recruiter"
+
+
 class IsAdmin(HasRole):
     required_role = "admin"
 

@@ -20,6 +20,21 @@ ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
 BFF_SHARED_SECRET = env("BFF_SHARED_SECRET", default="")
 GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
+CLOUDINARY_URL = env("CLOUDINARY_URL", default="")
+
+# Upload constraints (Cloudinary assets are verified server-side before attach)
+UPLOAD_INTENT_TTL = timedelta(
+    minutes=env.int("UPLOAD_INTENT_TTL_MINUTES", default=10)
+)
+RESUME_SIGNED_URL_TTL = timedelta(
+    minutes=env.int("RESUME_SIGNED_URL_TTL_MINUTES", default=5)
+)
+UPLOAD_MAX_IMAGE_BYTES = env.int(
+    "UPLOAD_MAX_IMAGE_BYTES", default=2 * 1024 * 1024
+)
+UPLOAD_MAX_PDF_BYTES = env.int("UPLOAD_MAX_PDF_BYTES", default=5 * 1024 * 1024)
+UPLOAD_IMAGE_FORMATS = ("jpg", "jpeg", "png", "webp")
+UPLOAD_PDF_FORMATS = ("pdf",)
 
 # Account action token lifetimes
 EMAIL_VERIFICATION_TTL = timedelta(
@@ -51,6 +66,7 @@ THIRD_PARTY_APPS = [
 
 LOCAL_APPS = [
     "apps.accounts",
+    "apps.companies",
     "apps.core",
 ]
 
@@ -227,6 +243,7 @@ REST_FRAMEWORK = {
         "verify_email": "10/min",
         "change_password": "5/min",
         "google_login": "10/min",
+        "uploads": "20/min",
     },
 }
 
