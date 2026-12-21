@@ -25,7 +25,7 @@
   - Added `apps/core/emails.py` (`send_transactional_email`, `schedule_transactional_email`) and `apps/core/tasks.py` Celery task with bounded retries.
   - Delivery is scheduled via `transaction.on_commit()`.
   - Added HTML + plain-text templates under `templates/emails/account/`: `verify_email` and `password_reset`, linking to `${FRONTEND_URL}/verify-email?token=...` and `${FRONTEND_URL}/reset-password?token=...`.
-  - Development keeps the console email backend; production uses Anymail/Resend.
+  - Development defaults to the console email backend and honors an explicit `EMAIL_BACKEND` override; `ANYMAIL` uses the Resend API key from shared settings so local Resend delivery works when selected. Production uses Anymail/Resend and requires `RESEND_API_KEY`.
 - **Endpoints** (all under `/api/v1/`, no trailing slash):
   - `POST /auth/register` — creates an unverified account, sends a verification email, returns `201 { user, verification_required: true }` without JWTs.
   - `POST /auth/verify-email` — `{ token }`, verifies and returns `{ user }`; no auto-login.
@@ -90,6 +90,6 @@
 
 ## Notes / follow-ups
 
-- Manual email flows require a local backend with the console email backend (development default) or Resend configured via `RESEND_API_KEY` / `DEFAULT_FROM_EMAIL`.
+- Manual email flows require a local backend with the console email backend (development default) or Resend configured via `EMAIL_BACKEND=anymail.backends.resend.EmailBackend`, `RESEND_API_KEY` / `DEFAULT_FROM_EMAIL`.
 - Live Google sign-in requires matching `GOOGLE_CLIENT_ID` in the backend and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in the frontend plus authorized JavaScript origins in Google Cloud Console.
 - `DJANGO_SETTINGS_MODULE` default remains development; production continues to use Anymail/Resend.

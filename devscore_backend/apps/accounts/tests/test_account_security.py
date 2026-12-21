@@ -73,6 +73,10 @@ def _extract_token(body: str) -> str:
     return match.group(1)
 
 
+def test_anymail_uses_configured_resend_api_key(settings):
+    assert settings.ANYMAIL["RESEND_API_KEY"] == settings.RESEND_API_KEY
+
+
 def _login(api_client, email: str, password: str) -> dict:
     response = api_client.post(
         "/api/v1/auth/login",

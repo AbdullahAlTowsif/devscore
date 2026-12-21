@@ -35,7 +35,7 @@ Candidate and company profiles, intent-based Cloudinary uploads with server-side
   - `POST /uploads/signature` — authenticated non-demo only, throttled `uploads` scope (`20/min`).
 - **Settings and housekeeping**
   - `CLOUDINARY_URL`, `UPLOAD_INTENT_TTL` (`UPLOAD_INTENT_TTL_MINUTES`, default 10), `RESUME_SIGNED_URL_TTL` (`RESUME_SIGNED_URL_TTL_MINUTES`, default 5), image/PDF max sizes and `uploads` throttle rate.
-  - Development `EMAIL_BACKEND` can now be overridden by env var while defaulting to the console backend.
+  - Development defaults to the console email backend but honors an explicit `EMAIL_BACKEND` env var; `ANYMAIL = {"RESEND_API_KEY": RESEND_API_KEY}` is shared from base settings so setting `EMAIL_BACKEND=anymail.backends.resend.EmailBackend` sends real emails through Resend locally (`RESEND_API_KEY` is required in that mode, and production still requires it).
   - `.env.example` placeholders cleaned and `CLOUDINARY_URL` documented; duplicate `DEMO_PASSWORD` removed from `.env`.
 
 ### Frontend (`devscore_frontend/`)
@@ -205,7 +205,7 @@ Test order: login as a verified non-demo candidate → `GET /candidates/me` → 
 
 - `CLOUDINARY_URL` — server-only Cloudinary URL (`cloudinary://<api_key>:<api_secret>@<cloud_name>`); empty disables uploads with `503`.
 - Optional upload tuning variables read by settings (defaults in parentheses): `UPLOAD_INTENT_TTL_MINUTES` (10), `RESUME_SIGNED_URL_TTL_MINUTES` (5), `UPLOAD_MAX_IMAGE_BYTES` (2 MB), `UPLOAD_MAX_PDF_BYTES` (5 MB).
-- `EMAIL_BACKEND` — optional development override (defaults to console email backend); production continues to use Anymail/Resend.
+- `EMAIL_BACKEND` — optional development override (defaults to console email backend); set to `anymail.backends.resend.EmailBackend` to send real email locally through Resend. `ANYMAIL["RESEND_API_KEY"]` is populated from `RESEND_API_KEY` in shared settings; production continues to use Anymail/Resend.
 - No frontend environment variables were added for Cloudinary; upload URL and fields come from `/uploads/signature`.
 
 ## Acceptance Criteria Status
@@ -238,7 +238,7 @@ Test order: login as a verified non-demo candidate → `GET /candidates/me` → 
 
 - `.\venv\Scripts\python.exe devscore_backend\manage.py check` — passed (no issues).
 - `.\venv\Scripts\python.exe devscore_backend\manage.py makemigrations --check --dry-run` — no changes detected.
-- `.\venv\Scripts\python.exe -m pytest devscore_backend` — 229 passed.
+- `.\venv\Scripts\python.exe -m pytest devscore_backend` — 230 passed.
 - `.\venv\Scripts\ruff.exe check devscore_backend` — all checks passed.
 - `cd devscore_backend; ..\venv\Scripts\mypy.exe apps devscore_backend --config-file pyproject.toml` — success, no issues in 67 source files.
 - `.\venv\Scripts\python.exe devscore_backend\manage.py spectacular --file NUL --validate` — 0 errors (1 existing `role` enum naming warning).

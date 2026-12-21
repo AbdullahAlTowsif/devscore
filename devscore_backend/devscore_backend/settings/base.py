@@ -195,6 +195,7 @@ EMAIL_BACKEND = env(
 )
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@example.com")
 RESEND_API_KEY = env("RESEND_API_KEY", default="")
+ANYMAIL = {"RESEND_API_KEY": RESEND_API_KEY}
 
 # Django REST Framework
 
