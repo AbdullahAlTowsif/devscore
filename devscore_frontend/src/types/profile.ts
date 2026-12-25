@@ -1,7 +1,8 @@
 export type UploadPurpose =
   | "candidate_avatar"
   | "candidate_resume"
-  | "company_logo";
+  | "company_logo"
+  | "problem_image";
 
 export interface AssetUrl {
   url: string;

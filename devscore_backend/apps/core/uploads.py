@@ -51,6 +51,7 @@ def get_upload_policy(purpose: str) -> UploadPolicy:
     if purpose in (
         UploadIntent.Purpose.CANDIDATE_AVATAR,
         UploadIntent.Purpose.COMPANY_LOGO,
+        UploadIntent.Purpose.PROBLEM_IMAGE,
     ):
         formats = tuple(str(item).lower() for item in settings.UPLOAD_IMAGE_FORMATS)
         return UploadPolicy(

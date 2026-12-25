@@ -1,6 +1,6 @@
 # Step 5 — Problem Bank: Review and Implementation Plan
 
-> Status: planned (not implemented).
+> Status: implemented (see `.opencode/implementation-notes/05-problem-bank.md`).
 > Sources: `developer-assessment-platform-requirement.md` (§3.1, §4 permissions, §5.1, §6 Problem Bank, §7 Business Rules, §8 Database Design, §10.1–10.2, §11 Frontend, §12 Routes, §13 Security, §14 Cloudinary, §16 Edge Cases, §17 Code Quality), `docs/project_plan.md` (Step 5), `docs/step4_plan.md`, and a static review of the current `devscore_backend/` and `devscore_frontend/` code.
 > Scope: recruiter problem bank with Coding, MCQ and Written problems, tags, MCQ options, sample/hidden test cases, search/filter/sort/pagination, soft delete and company scoping, plus the recruiter problem list and create/edit UI.
 

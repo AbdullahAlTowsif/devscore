@@ -33,6 +33,7 @@ class UploadIntent(TimeStampedModel):
         CANDIDATE_AVATAR = "candidate_avatar", "Candidate avatar"
         CANDIDATE_RESUME = "candidate_resume", "Candidate resume"
         COMPANY_LOGO = "company_logo", "Company logo"
+        PROBLEM_IMAGE = "problem_image", "Problem statement image"
 
     class ResourceType(models.TextChoices):
         IMAGE = "image", "Image"

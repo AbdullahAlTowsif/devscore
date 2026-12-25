@@ -10,8 +10,8 @@
 
 ## Current baseline
 
-- Steps 1–4 are implemented: backend has split settings, a custom `accounts.User`, DRF response/error envelope, pagination/permissions/throttling bases, health endpoint, Celery/Swagger, authentication with demo login, account security (email verification, password reset/change, Google ID-token login with hashed single-use tokens and transactional email), and profiles/uploads (`CandidateProfile`, `Company` with 3 starting credits, intent-based signed Cloudinary uploads verified server-side, private signed resumes and profile endpoints); frontend has providers, BFF with same-origin checks on unsafe methods, API wrappers, proxy role protection, auth and account-security flows, `/dashboard/profile` and `/recruiter/profile` pages with demo read-only states, shared `FileUpload`/`TagInput`/`ConfirmDialog` components and Profile navigation.
-- Next: Step 5 (problem bank). Feature apps from later steps (problems, assessments, attempts, payments) do not exist yet.
+- Steps 1–5 are implemented: backend has split settings, a custom `accounts.User`, DRF response/error envelope, pagination/permissions/throttling bases, health endpoint, Celery/Swagger, authentication with demo login, account security (email verification, password reset/change, Google ID-token login with hashed single-use tokens and transactional email), profiles/uploads (`CandidateProfile`, `Company` with 3 starting credits, intent-based signed Cloudinary uploads verified server-side, private signed resumes and profile endpoints), and the recruiter problem bank (`Problem`, `Tag`, `MCQOption`, `TestCase` with coding/MCQ/written types, inline options/test cases, dedicated test-case endpoints, problem statement images via a `problem_image` upload purpose, global case-insensitive tags, company scoping, soft delete and seeded demo problems); frontend has providers, BFF with same-origin checks on unsafe methods, API wrappers, proxy role protection, auth and account-security flows, `/dashboard/profile` and `/recruiter/profile` pages with demo read-only states, shared `FileUpload`/`TagInput`/`ConfirmDialog`/`SearchInput`/`Pagination` components, Profile navigation and the `/recruiter/problems` list plus `/recruiter/problems/new?id=` create/edit form.
+- Next: Step 6 (assessments). Feature apps from later steps (assessments, attempts, payments, etc.) do not exist yet.
 - `venv/` is at the repo root; frontend dependencies use npm and `package-lock.json`.
 - The existing 16-step roadmap in `.opencode/commands/create-spec.md` matches the requirement doc well, so the plan below follows it to stay compatible with `/create-spec` and `/implementation_explanation`. Every step is a vertical slice: backend + frontend.
 
@@ -106,6 +106,8 @@ You can tell me **"implement step N"** and I'll do that slice end to end.
 ---
 
 ## Step 5 — Problem bank (`05-problem-bank`)
+
+> **Status: implemented.** Recruiter-scoped problem bank with coding, MCQ and written problems, inline options/test cases, dedicated test-case endpoints, global tags, soft delete, statement images via the upload-intent flow, seeded demo problems, URL-synced list filters and the create/edit form are in place. Verified with Django checks/migrations/tests, Ruff, mypy, Spectacular schema validation and Next.js lint/typecheck/build. See `.opencode/implementation-notes/05-problem-bank.md`.
 
 **Backend**
 - `Problem` (coding/MCQ/written), `Tag`, `MCQOption`, `TestCase` with constraints/indexes, soft delete, recruiter ownership.
@@ -279,7 +281,7 @@ You can tell me **"implement step N"** and I'll do that slice end to end.
 
 ## Suggested checkpoints
 
-- After Steps 1–4: auth + profiles usable.
+- After Steps 1–5: auth, profiles and the recruiter problem bank usable.
 - After Steps 5–8: recruiter can build assessments, buy credits, invite candidates.
 - After Steps 9–11: candidate attempt → judge → evaluate → result complete.
 - After Steps 12–16: full platform polish, admin/analytics/public pages, tests and deployment.
