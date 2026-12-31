@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.db import transaction
+from rest_framework.exceptions import PermissionDenied
 
 from apps.core.models import UploadIntent
 from apps.core.uploads import (
@@ -20,6 +21,16 @@ from .models import Company
 from .serializers import CompanyProfileSerializer
 
 COMPANY_TEXT_FIELDS = ("name", "website", "industry", "size", "description")
+
+SUSPENDED_COMPANY_MESSAGE = (
+    "Your company account is suspended. Contact support to make changes."
+)
+
+
+def ensure_company_active(company: Company) -> None:
+    """Block mutations while a company account is suspended."""
+    if company.status != Company.Status.ACTIVE:
+        raise PermissionDenied(SUSPENDED_COMPANY_MESSAGE)
 
 
 def build_company_data(company: Company) -> dict[str, Any]:

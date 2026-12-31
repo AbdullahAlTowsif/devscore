@@ -12,6 +12,15 @@ from rest_framework.views import exception_handler as drf_exception_handler
 
 logger = logging.getLogger(__name__)
 
+
+class Conflict(APIException):
+    """HTTP 409 for invalid state transitions or locked resources."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "Conflict"
+    default_code = "conflict"
+
+
 STATUS_MESSAGES = {
     status.HTTP_400_BAD_REQUEST: "Validation failed",
     status.HTTP_401_UNAUTHORIZED: "Authentication required",

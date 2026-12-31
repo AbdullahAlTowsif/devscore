@@ -66,6 +66,8 @@ THIRD_PARTY_APPS = [
 
 LOCAL_APPS = [
     "apps.accounts",
+    "apps.assessments",
+    "apps.audit",
     "apps.companies",
     "apps.core",
     "apps.problems",

@@ -3,7 +3,7 @@
 ## Project and source of truth
 - DevScore: full-stack developer assessment platform — Django REST API in `devscore_backend/`, Next.js (App Router, TS) in `devscore_frontend/`.
 - `developer-assessment-platform-requirement.md` is the authoritative spec (stack, folder layout §3.1, API envelope/paths §10, state machines §5.5, business rules §7, security §13). If code conflicts with it, flag the conflict rather than guessing.
-- Step 1 foundation is implemented: backend has split settings, custom `accounts.User`, core envelope/permissions/pagination, health endpoint, Celery and Swagger; frontend has providers, BFF, API wrappers, proxy skeleton and shared UI. Feature apps (problems, assessments, attempts, payments, etc.) do not exist yet — build only what the requested roadmap step needs.
+- Steps 1–6 are implemented: backend has split settings, custom `accounts.User`, core envelope/permissions/pagination, health endpoint, Celery/Swagger, auth/account security, profiles/uploads, the recruiter problem bank (`apps.problems`), assessments (`apps.assessments`) and append-only audit logging (`apps.audit`); frontend has providers, BFF, API wrappers, proxy role protection, auth/profile/problem/assessment flows and shared UI. Feature apps from later steps (invitations, attempts, payments, notifications, etc.) do not exist yet — build only what the requested roadmap step needs.
 
 ## Commands
 - Backend virtualenv is at repo root `venv/`; install with `.\venv\Scripts\python.exe -m pip install -r devscore_backend\requirements.txt`.
@@ -28,5 +28,5 @@
 - Business rules live in the requirements doc: server-side timing, credit ledger, assessment snapshots, and object-level ownership checks are non-negotiable.
 
 ## Workflow commands
-- `.opencode/commands/create-spec.md` (`/create-spec <step> <slug>`) writes `.opencode/specs/<step>-<slug>.md` for one of the 16 roadmap steps; `.opencode/commands/implementation_explanation.md` writes `.opencode/implementation-notes/<step>-<slug>.md` for completed work. Neither directory exists yet.
+- `.opencode/commands/create-spec.md` (`/create-spec <step> <slug>`) writes `.opencode/specs/<step>-<slug>.md` for one of the 16 roadmap steps (`.opencode/specs/` does not exist yet; plans currently live in `docs/step*_plan.md`); `.opencode/commands/implementation_explanation.md` writes `.opencode/implementation-notes/<step>-<slug>.md` for completed work (notes for Steps 1–6 exist).
 - Those workflows are documentation-only: no application code changes, no package installs, no migrations, and no `git`/`gh` commands — version control is handled manually by the user.

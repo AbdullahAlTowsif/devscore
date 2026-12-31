@@ -10,8 +10,8 @@
 
 ## Current baseline
 
-- Steps 1–5 are implemented: backend has split settings, a custom `accounts.User`, DRF response/error envelope, pagination/permissions/throttling bases, health endpoint, Celery/Swagger, authentication with demo login, account security (email verification, password reset/change, Google ID-token login with hashed single-use tokens and transactional email), profiles/uploads (`CandidateProfile`, `Company` with 3 starting credits, intent-based signed Cloudinary uploads verified server-side, private signed resumes and profile endpoints), and the recruiter problem bank (`Problem`, `Tag`, `MCQOption`, `TestCase` with coding/MCQ/written types, inline options/test cases, dedicated test-case endpoints, problem statement images via a `problem_image` upload purpose, global case-insensitive tags, company scoping, soft delete and seeded demo problems); frontend has providers, BFF with same-origin checks on unsafe methods, API wrappers, proxy role protection, auth and account-security flows, `/dashboard/profile` and `/recruiter/profile` pages with demo read-only states, shared `FileUpload`/`TagInput`/`ConfirmDialog`/`SearchInput`/`Pagination` components, Profile navigation and the `/recruiter/problems` list plus `/recruiter/problems/new?id=` create/edit form.
-- Next: Step 6 (assessments). Feature apps from later steps (assessments, attempts, payments, etc.) do not exist yet.
+- Steps 1–6 are implemented: backend has split settings, a custom `accounts.User`, DRF response/error envelope, pagination/permissions/throttling bases, health endpoint, Celery/Swagger, authentication with demo login, account security (email verification, password reset/change, Google ID-token login with hashed single-use tokens and transactional email), profiles/uploads (`CandidateProfile`, `Company` with 3 starting credits, intent-based signed Cloudinary uploads verified server-side, private signed resumes and profile endpoints), the recruiter problem bank (`Problem`, `Tag`, `MCQOption`, `TestCase` with coding/MCQ/written types, inline options/test cases, dedicated test-case endpoints, problem statement images via a `problem_image` upload purpose, global case-insensitive tags, company scoping, soft delete and seeded demo problems), and assessments (`Assessment`, `AssessmentQuestion` with publish-time problem snapshots, strict linear status machine, publish validations, content locking, duplication, seeded published demo assessment and an append-only `AuditLog` in `apps.audit`); frontend has providers, BFF with same-origin checks on unsafe methods, API wrappers, proxy role protection, auth and account-security flows, `/dashboard/profile` and `/recruiter/profile` pages with demo read-only states, shared `FileUpload`/`TagInput`/`ConfirmDialog`/`SearchInput`/`Pagination` components, Profile/Problems/Assessments navigation, the `/recruiter/problems` list plus `/recruiter/problems/new?id=` create/edit form, and the `/recruiter/assessments` list plus `/recruiter/assessments/new?id=` 5-step builder and `/recruiter/assessments/[id]` detail page.
+- Next: Step 7 (credits & payments). Feature apps from later steps (invitations, attempts, payments, notifications, etc.) do not exist yet.
 - `venv/` is at the repo root; frontend dependencies use npm and `package-lock.json`.
 - The existing 16-step roadmap in `.opencode/commands/create-spec.md` matches the requirement doc well, so the plan below follows it to stay compatible with `/create-spec` and `/implementation_explanation`. Every step is a vertical slice: backend + frontend.
 
@@ -20,7 +20,7 @@
 For each step:
 1. Backend work: models/migrations → serializers → services/selectors → views/URLs → permissions/tests.
 2. Frontend work: routes/components → data layer (Server Components / BFF) → forms/validation → loading/empty/error states.
-3. Verify backend (`manage.py check`, migrations, tests) and frontend (`npm run lint`, `npx tsc --noEmit`, `npm run build`).
+3. Verify backend (`manage.py check`, migrations, Ruff, tests, mypy, schema validation) and frontend (`npm run lint`, `npm run typecheck`, `npm run build`).
 4. Optionally generate spec first with `/create-spec <step> <slug>` and document with `/implementation_explanation <step> <slug>`.
 
 You can tell me **"implement step N"** and I'll do that slice end to end.
@@ -123,6 +123,8 @@ You can tell me **"implement step N"** and I'll do that slice end to end.
 ---
 
 ## Step 6 — Assessments (`06-assessments`)
+
+> **Status: implemented.** Recruiter-scoped assessments with draft/question management, publish-time snapshots, strict `DRAFT → PUBLISHED → CLOSED → ARCHIVED` transitions, duplicate/delete, demo seed and `apps.audit` audit logging are in place, along with the URL-synced `/recruiter/assessments` list, the 5-step builder at `/recruiter/assessments/new?id=` and `/recruiter/assessments/[id]` detail actions. Verified with Django checks/migrations/tests, Ruff, mypy, Spectacular schema validation and Next.js lint/typecheck/build. See `.opencode/implementation-notes/06-assessments.md`.
 
 **Backend**
 - `Assessment`, `AssessmentQuestion` with question snapshot logic.

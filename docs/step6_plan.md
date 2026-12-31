@@ -1,6 +1,6 @@
 # Step 6 — Assessments: Review and Implementation Plan
 
-> Status: planned (not implemented).
+> Status: implemented (see `.opencode/implementation-notes/06-assessments.md`).
 > Sources: `developer-assessment-platform-requirement.md` (§3.1, §4 permissions, §5.1, §5.5 state machines, §6 Assessments, §7 Business Rules, §8 Database Design, §10.1–10.2, §11 Frontend, §12 Routes, §13 Security, §16 Edge Cases, §17 Code Quality), `docs/project_plan.md` (Step 6), `docs/step5_plan.md`, and a review of the current `devscore_backend/` and `devscore_frontend/` code.
 > Scope: recruiter assessments with question snapshotting, publish validations, state-machine enforcement, content locking, duplication, audit logging, and the recruiter assessment list, creation wizard and detail UI.
 

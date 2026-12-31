@@ -7,6 +7,12 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from apps.accounts.models import CandidateProfile, User
+from apps.assessments.models import Assessment
+from apps.assessments.services import (
+    create_assessment,
+    publish_assessment,
+    set_assessment_questions,
+)
 from apps.companies.models import Company
 from apps.problems.models import MCQOption, Problem, TestCase
 from apps.problems.services import resolve_tags
@@ -193,6 +199,15 @@ DEMO_PROBLEMS: list[dict[str, Any]] = [
 ]
 
 
+DEMO_ASSESSMENT_TITLE = "Full-Stack Screening"
+DEMO_ASSESSMENT_PROBLEM_TITLES = [
+    "Two Sum",
+    "HTTP Status Codes",
+    "SQL JOIN Types",
+    "Design a Rate Limiter",
+]
+
+
 def _seed_demo_problems(company: Company) -> None:
     for spec in DEMO_PROBLEMS:
         problem, created = Problem.all_objects.get_or_create(
@@ -241,6 +256,57 @@ def _seed_demo_problems(company: Company) -> None:
                     for case in spec["test_cases"]
                 ]
             )
+
+
+def _seed_demo_assessment(company: Company) -> None:
+    if Assessment.all_objects.filter(
+        company=company,
+        title=DEMO_ASSESSMENT_TITLE,
+    ).exists():
+        return
+    problems_by_title = {
+        problem.title: problem
+        for problem in Problem.objects.filter(
+            company=company,
+            title__in=DEMO_ASSESSMENT_PROBLEM_TITLES,
+        )
+    }
+    ordered_problems = [
+        problems_by_title[title]
+        for title in DEMO_ASSESSMENT_PROBLEM_TITLES
+        if title in problems_by_title
+    ]
+    if not ordered_problems:
+        return
+    recruiter = company.owner
+    detail = create_assessment(
+        recruiter,
+        company,
+        {
+            "title": DEMO_ASSESSMENT_TITLE,
+            "instructions": (
+                "Complete all questions within the time limit. Coding answers "
+                "are judged against sample and hidden test cases."
+            ),
+            "duration_minutes": 90,
+            "pass_mark": 350,
+            "shuffle_questions": False,
+            "shuffle_options": False,
+        },
+        ip="seed",
+    )
+    assessment = Assessment.objects.get(pk=detail["id"], company=company)
+    set_assessment_questions(
+        recruiter,
+        company,
+        assessment,
+        [
+            {"problem_id": problem.id, "points": problem.points}
+            for problem in ordered_problems
+        ],
+        ip="seed",
+    )
+    publish_assessment(recruiter, company, assessment, ip="seed")
 
 
 class Command(BaseCommand):
@@ -304,6 +370,7 @@ class Command(BaseCommand):
                     defaults={**SAMPLE_COMPANY_PROFILE, "credit_balance": 3},
                 )
                 _seed_demo_problems(company)
+                _seed_demo_assessment(company)
             self.stdout.write(
                 self.style.SUCCESS(f"Demo {role} account ready: {normalized}")
             )

@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from django.db import IntegrityError, transaction
-from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 
 from apps.companies.models import Company
+from apps.companies.services import ensure_company_active
 from apps.core.models import UploadIntent
 from apps.core.uploads import (
     consume_intent,
@@ -34,14 +35,6 @@ from .serializers import (
 )
 
 STATEMENT_IMAGE_TRANSFORMATION: dict[str, Any] = {}
-
-
-def ensure_company_active(company: Company) -> None:
-    """Block problem mutations for suspended companies."""
-    if company.status != Company.Status.ACTIVE:
-        raise PermissionDenied(
-            "Your company account is suspended. Contact support to make changes."
-        )
 
 
 def normalize_tag_name(name: str) -> str:
@@ -320,13 +313,28 @@ def update_problem(
             ]
             new_images = _new_image_public_ids(locked_intents)
             new_image_set = set(new_images)
-            for public_id in previous_images:
-                if public_id not in new_image_set:
-                    schedule_asset_deletion(
-                        public_id,
-                        resource_type=UploadIntent.ResourceType.IMAGE,
-                        delivery_type=UploadIntent.DeliveryType.UPLOAD,
-                    )
+            removed_images = [
+                public_id
+                for public_id in previous_images
+                if public_id not in new_image_set
+            ]
+            referenced_in_snapshots: set[str] = set()
+            if removed_images:
+                from apps.assessments.selectors import (
+                    statement_image_ids_referenced_in_snapshots,
+                )
+
+                referenced_in_snapshots = (
+                    statement_image_ids_referenced_in_snapshots(removed_images)
+                )
+            for public_id in removed_images:
+                if public_id in referenced_in_snapshots:
+                    continue
+                schedule_asset_deletion(
+                    public_id,
+                    resource_type=UploadIntent.ResourceType.IMAGE,
+                    delivery_type=UploadIntent.DeliveryType.UPLOAD,
+                )
             locked_problem.statement_images = new_images
 
         for field in ("title", "statement", "difficulty", "points"):

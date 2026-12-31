@@ -24,6 +24,7 @@ from rest_framework_simplejwt.token_blacklist.models import (
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.core.emails import schedule_transactional_email
+from apps.core.exceptions import Conflict
 
 from .google import GoogleAuthInvalid, GoogleAuthNotConfigured, verify_google_id_token
 from .models import AccountActionToken, CandidateProfile, User, normalize_email_address
@@ -53,12 +54,6 @@ class GoogleLoginNotConfigured(APIException):
     status_code = 503
     default_detail = "Google login is not configured on this server."
     default_code = "google_not_configured"
-
-
-class Conflict(APIException):
-    status_code = 409
-    default_detail = "Conflict"
-    default_code = "conflict"
 
 
 def issue_tokens_for_user(user) -> dict[str, str]:

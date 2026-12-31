@@ -4,6 +4,7 @@ import {
   BookOpen,
   BriefcaseBusiness,
   Building2,
+  ClipboardList,
   KeyRound,
   LayoutDashboard,
   Menu,
@@ -34,6 +35,7 @@ const NAV_ITEMS: Record<
   ],
   recruiter: [
     { href: "/recruiter", label: "Overview", icon: BriefcaseBusiness },
+    { href: "/recruiter/assessments", label: "Assessments", icon: ClipboardList },
     { href: "/recruiter/problems", label: "Problems", icon: BookOpen },
     { href: "/recruiter/profile", label: "Profile", icon: Building2 },
   ],
